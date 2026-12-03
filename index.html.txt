@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="たびノート" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f2537'/%3E%3Cstop offset='100%25' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='28' fill='url(%23g)'/%3E%3Crect x='34' y='24' width='60' height='62' rx='10' fill='none' stroke='%23ffffff' stroke-width='7'/%3E%3Cline x1='34' y1='56' x2='94' y2='56' stroke='%23ffffff' stroke-width='7'/%3E%3Cline x1='64' y1='24' x2='64' y2='56' stroke='%23ffffff' stroke-width='6'/%3E%3Ccircle cx='49' cy='71' r='5' fill='%235eead4'/%3E%3Ccircle cx='79' cy='71' r='5' fill='%235eead4'/%3E%3Cline x1='46' y1='86' x2='36' y2='104' stroke='%23ffffff' stroke-width='7' stroke-linecap='round'/%3E%3Cline x1='82' y1='86' x2='92' y2='104' stroke='%23ffffff' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f2537'/%3E%3Cstop offset='100%25' stop-color='%230d9488'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' fill='url(%23g)'/%3E%3Crect x='48' y='34' width='84' height='86' rx='14' fill='none' stroke='%23ffffff' stroke-width='10'/%3E%3Cline x1='48' y1='78' x2='132' y2='78' stroke='%23ffffff' stroke-width='10'/%3E%3Cline x1='90' y1='34' x2='90' y2='78' stroke='%23ffffff' stroke-width='8'/%3E%3Ccircle cx='69' cy='100' r='7' fill='%235eead4'/%3E%3Ccircle cx='111' cy='100' r='7' fill='%235eead4'/%3E%3Cline x1='65' y1='120' x2='51' y2='146' stroke='%23ffffff' stroke-width='10' stroke-linecap='round'/%3E%3Cline x1='115' y1='120' x2='129' y2='146' stroke='%23ffffff' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E" />
-  <title>たびノート v4.5 - 電車・バス旅のしおり＆割り勘アプリ</title>
+  <title>たびノート v4.6 - 電車・バス旅のしおり＆割り勘アプリ</title>
   <style>
     :root {
       --navy: #0f2537;
@@ -825,7 +825,7 @@
           <div class="brand-icon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="16" rx="2"/><path d="M4 11h16"/><path d="M12 3v8"/><path d="m8 19-2 3"/><path d="M18 22-2-3"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/></svg>
           </div>
-          <span>たびノート v4.5</span>
+          <span>たびノート v4.6</span>
         </div>
         <div class="header-actions">
           <button id="btnOpenSettings" class="hdr-btn" title="旅の基本設定・AI APIキー設定">
@@ -972,6 +972,7 @@
             <button id="btnAddBoarding" class="btn" style="background:rgba(0,0,0,0.3);color:#fff">＋ 手動で乗車パスを追加</button>
           </div>
         </div>
+        <div id="ticketAiErrorBox" class="hidden"></div>
         <div id="boardingList" class="stack"></div>
       </div>
 
@@ -1231,7 +1232,7 @@
       <div id="panelSettingsAi" class="stack hidden">
         <div class="notice-box notice-teal">
           🔒 <strong>プライバシー＆セキュリティ設計</strong><br />
-          入力されたAPIキーは<strong>この端末のブラウザ内（localStorage）だけに保存</strong>され、外部サーバーや共有URL・共有コード・JSONバックアップ・LINE共有テキスト・全リセットには一切含まれず消去もされません。
+          入力されたAPIキー・選択モデル・取得済みモデル一覧は<strong>この端末のブラウザ内（localStorage）だけに保存</strong>され、外部サーバーや共有URL・共有コード・JSONバックアップ・LINE共有テキスト・全リセットには一切含まれず消去もされません。
         </div>
 
         <div class="field">
@@ -1243,13 +1244,19 @@
         </div>
 
         <div class="field">
-          <label for="selectApiModel">使用するGeminiモデル</label>
-          <select id="selectApiModel" class="select mono">
-            <option value="gemini-2.5-flash">gemini-2.5-flash（標準・おすすめ）</option>
-            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite（軽量・高速）</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash（互換・安定）</option>
-          </select>
+          <div class="row-between">
+            <label for="selectApiModel">使用するGeminiモデル</label>
+            <span id="modelCacheStatus" style="font-size:11px;color:var(--text-muted)">プリセット表示中</span>
+          </div>
+          <select id="selectApiModel" class="select mono"></select>
         </div>
+
+        <div id="customModelWrap" class="field hidden">
+          <label for="inputCustomApiModel">モデルIDを直接入力</label>
+          <input id="inputCustomApiModel" type="text" class="input mono" autocomplete="off" spellcheck="false" placeholder="例：gemini-3.5-flash-lite" />
+        </div>
+
+        <button type="button" id="btnFetchModels" class="btn btn-teal-soft btn-full">🔄 利用可能モデルを自動取得</button>
 
         <div class="grid-3" style="gap:8px">
           <button type="button" id="btnSaveApiKey" class="btn btn-primary">💾 保存</button>
@@ -1267,7 +1274,7 @@
           <ol>
             <li><strong>Google AI Studio</strong>（<span class="mono">aistudio.google.com</span>）にアクセスし、ご自身のGoogleアカウントでログインします。</li>
             <li>メニューの<strong>「Get API key」</strong>→<strong>「Create API key」</strong>を押し、無料枠のAPIキーを発行します。</li>
-            <li>表示された <span class="mono">AIza...</span> で始まるキーをコピーして上の入力欄に貼り付け、<strong>「保存」→「接続テスト」</strong>を押せば準備完了です。</li>
+            <li>表示された <span class="mono">AIza...</span> で始まるキーをコピーして上の入力欄に貼り付け、<strong>「利用可能モデルを自動取得」</strong>または<strong>「接続テスト」</strong>を押せば自動で保存・利用可能になります。</li>
           </ol>
         </details>
       </div>
@@ -1516,6 +1523,7 @@
       </div>
 
       <div id="modalBoardingApiStatus"></div>
+      <div id="modalBoardingErrorBox" class="hidden"></div>
 
       <div style="background:var(--indigo-soft);border:1px solid #c7d2fe;border-radius:12px;padding:10px 12px" class="row-between">
         <span style="font-size:12px;font-weight:700;color:#312e81">切符スクショからAI自動入力</span>
@@ -1840,51 +1848,161 @@
       const STORAGE_KEY = 'tabinote_state';
       const API_KEY_STORAGE = 'tabinote_local_gemini_api_key';
       const API_MODEL_STORAGE = 'tabinote_local_gemini_model';
-      const DEFAULT_MODEL = 'gemini-2.5-flash';
-      const ALLOWED_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
-
-      const NAV_ITEMS = [
-        { id: 'itinerary', label: 'しおり', svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>' },
-        { id: 'tickets', label: '乗車＆QR', svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>' },
-        { id: 'budget', label: '予算・割勘', svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>' },
-        { id: 'nearby', label: '周辺AI', svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>' },
-        { id: 'packing', label: '持ち物', svg: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 20V10a6 6 0 0 1 12 0v10"/><path d="M4 20h16"/><path d="M9 10v10"/><path d="M15 10v10"/></svg>' },
+      const API_MODELS_CACHE_STORAGE = 'tabinote_local_gemini_models';
+      const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+      const CUSTOM_MODEL_VALUE = '__custom__';
+      const PRESET_MODELS = [
+        { id: 'gemini-3.5-flash-lite', label: 'gemini-3.5-flash-lite（標準・軽量おすすめ）' },
+        { id: 'gemini-3.8-flash', label: 'gemini-3.8-flash（最新・高性能）' },
+        { id: 'gemini-3.7-flash', label: 'gemini-3.7-flash（安定版Flash）' },
+        { id: 'gemini-3.6-flash', label: 'gemini-3.6-flash（Flash）' },
       ];
-
-      const SCH_TYPES = {
-        train: { label: '電車', cls: 'b-train', emoji: '🚆', isMove: true },
-        bus:   { label: 'バス', cls: 'b-bus',   emoji: '🚌', isMove: true },
-        spot:  { label: '観光', cls: 'b-spot',  emoji: '📸', isMove: false },
-        food:  { label: '食事', cls: 'b-food',  emoji: '🍽', isMove: false },
-        hotel: { label: '宿',   cls: 'b-hotel', emoji: '🏨', isMove: false },
-        other: { label: 'その他', cls: 'b-other', emoji: '📌', isMove: false },
-      };
-
-      const WL_CATS = {
-        all:      { label: 'すべて' },
-        food:     { label: 'グルメ', cls: 'b-food' },
-        cafe:     { label: 'カフェ', cls: 'b-amber' },
-        spot:     { label: '観光', cls: 'b-spot' },
-        souvenir: { label: 'お土産', cls: 'b-hotel' },
-        rainy:    { label: '雨天・予備', cls: 'b-train' },
-      };
-
-      const EXP_CATS = {
-        transport:   { label: '交通費', color: '#0284c7', cls: 'b-train' },
-        hotel:       { label: '宿泊費', color: '#4f46e5', cls: 'b-hotel' },
-        food:        { label: '食費',   color: '#ea580c', cls: 'b-food' },
-        sightseeing: { label: '観光',   color: '#16a34a', cls: 'b-spot' },
-        other:       { label: 'その他', color: '#64748b', cls: 'b-other' },
-      };
-
-      const NEARBY_GENRES = ['グルメ', 'カフェ', '観光', 'お土産', '雨天OK'];
-      const NEARBY_TIMES = ['30分', '1時間', '2時間', '半日'];
-      const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
-
-      // ==================== 端末内APIキー管理（旅行データから完全分離） ====================
+      const DEPRECATED_MODEL_RE = /^(gemini-(1\.|2\.0|2\.5)|gemini-pro)/i;
+      const NON_CHAT_MODEL_RE = /(embedding|embed|tts|imagen|aqa|veo|lyria|bison|gecko|learnlm|audio-only)/i;
+      // ==================== 端末内APIキー・モデル管理（旅行データから完全分離） ====================
       function getStoredApiKey() {
         try { return (localStorage.getItem(API_KEY_STORAGE) || '').trim(); }
         catch (e) { return ''; }
+      }
+      function normalizeModelId(id) {
+        return String(id || '').trim().replace(/^models\//i, '');
+      }
+      function migrateStoredApiModel() {
+        try {
+          const raw = normalizeModelId(localStorage.getItem(API_MODEL_STORAGE) || '');
+          if (!raw || DEPRECATED_MODEL_RE.test(raw)) {
+            localStorage.setItem(API_MODEL_STORAGE, DEFAULT_MODEL);
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+      function getStoredApiModel() {
+        try {
+          const m = normalizeModelId(localStorage.getItem(API_MODEL_STORAGE) || '');
+          if (!m || DEPRECATED_MODEL_RE.test(m)) {
+            localStorage.setItem(API_MODEL_STORAGE, DEFAULT_MODEL);
+            return DEFAULT_MODEL;
+          }
+          return m;
+        } catch (e) { return DEFAULT_MODEL; }
+      }
+      function getCachedApiModels() {
+        try {
+          const raw = localStorage.getItem(API_MODELS_CACHE_STORAGE);
+          if (!raw) return [];
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr)) return [];
+          return arr.filter(x => x && typeof x.id === 'string' && x.id.trim()).map(x => ({
+            id: normalizeModelId(x.id),
+            displayName: String(x.displayName || '').trim()
+          }));
+        } catch (e) { return []; }
+      }
+      function saveCachedApiModels(models) {
+        try {
+          localStorage.setItem(API_MODELS_CACHE_STORAGE, JSON.stringify(models || []));
+          return true;
+        } catch (e) { return false; }
+      }
+      function saveLocalApiConfig(key, model) {
+        try {
+          const cleanKey = String(key || '').trim();
+          const cleanModel = normalizeModelId(model) || DEFAULT_MODEL;
+          if (cleanKey) localStorage.setItem(API_KEY_STORAGE, cleanKey);
+          else localStorage.removeItem(API_KEY_STORAGE);
+          localStorage.setItem(API_MODEL_STORAGE, cleanModel);
+          return true;
+        } catch (e) { return false; }
+      }
+      function deleteLocalApiKey() {
+        try {
+          localStorage.removeItem(API_KEY_STORAGE);
+          localStorage.removeItem(API_MODELS_CACHE_STORAGE);
+          return true;
+        } catch (e) { return false; }
+      }
+      function hasApiKey() {
+        return getStoredApiKey().length > 0;
+      }
+
+      // バージョン降順（3.8 → 3.7 → 3.6 → 3.5 → その他）＋Flash系を上位にソート
+      function parseModelRank(id) {
+        const lower = id.toLowerCase();
+        const isGemini = lower.startsWith('gemini-') ? 1 : 0;
+        const m = lower.match(/^gemini-(\d+)(?:\.(\d+))?/);
+        const major = m ? Number(m[1]) : 0;
+        const minor = m && m[2] ? Number(m[2]) : 0;
+        const ver = major * 100 + minor;
+        const isFlash = lower.includes('flash') ? 1 : 0;
+        const isLite = lower.includes('lite') ? 1 : 0;
+        const isDatedOrExp = /(-\d{3,}|-exp|-preview|latest)/i.test(lower) ? 1 : 0;
+        return { isGemini, ver, isFlash, isLite, isDatedOrExp };
+      }
+      function sortFetchedModels(models) {
+        return [...models].sort((a, b) => {
+          const ra = parseModelRank(a.id);
+          const rb = parseModelRank(b.id);
+          if (ra.isGemini !== rb.isGemini) return rb.isGemini - ra.isGemini;
+          if (ra.ver !== rb.ver) return rb.ver - ra.ver;
+          if (ra.isFlash !== rb.isFlash) return rb.isFlash - ra.isFlash;
+          if (ra.isDatedOrExp !== rb.isDatedOrExp) return ra.isDatedOrExp - rb.isDatedOrExp;
+          if (ra.isLite !== rb.isLite) return ra.isLite - rb.isLite;
+          return a.id.localeCompare(b.id);
+        });
+      }
+      function pickRecommendedModel(models) {
+        if (!models || !models.length) return DEFAULT_MODEL;
+        const exactDefault = models.find(m => m.id === DEFAULT_MODEL);
+        if (exactDefault) return exactDefault.id;
+        const firstFlash = models.find(m => m.id.toLowerCase().includes('flash'));
+        return firstFlash ? firstFlash.id : models[0].id;
+      }
+
+      function renderModelSelectOptions(selectedModel) {
+        const sel = document.getElementById('selectApiModel');
+        const customWrap = document.getElementById('customModelWrap');
+        const customInput = document.getElementById('inputCustomApiModel');
+        const statusEl = document.getElementById('modelCacheStatus');
+        const target = normalizeModelId(selectedModel || getStoredApiModel());
+        const cached = getCachedApiModels();
+
+        let opts = [];
+        if (cached.length > 0) {
+          opts = cached.map(m => ({
+            id: m.id,
+            label: m.displayName && m.displayName.toLowerCase() !== m.id.toLowerCase()
+              ? `${m.id}（${m.displayName}）`
+              : m.id
+          }));
+          statusEl.textContent = `自動取得済（${cached.length}件キャッシュ中）`;
+        } else {
+          opts = PRESET_MODELS.map(m => ({ id: m.id, label: m.label }));
+          statusEl.textContent = 'プリセット表示中';
+        }
+
+        const hasTarget = opts.some(o => o.id === target);
+        sel.innerHTML = opts.map(o =>
+          `<option value="${esc(o.id)}">${esc(o.label)}</option>`
+        ).join('') + `<option value="${CUSTOM_MODEL_VALUE}">✏ モデルIDを直接入力...</option>`;
+
+        if (hasTarget) {
+          sel.value = target;
+          customWrap.classList.add('hidden');
+        } else {
+          sel.value = CUSTOM_MODEL_VALUE;
+          customInput.value = target || DEFAULT_MODEL;
+          customWrap.classList.remove('hidden');
+        }
+      }
+
+      function getEffectiveSelectedModel() {
+        const sel = document.getElementById('selectApiModel');
+        if (!sel) return getStoredApiModel();
+        if (sel.value === CUSTOM_MODEL_VALUE) {
+          return normalizeModelId(document.getElementById('inputCustomApiModel').value) || DEFAULT_MODEL;
+        }
+        return normalizeModelId(sel.value) || DEFAULT_MODEL;
       }
       function getStoredApiModel() {
         try {
@@ -2027,6 +2145,7 @@
         delete clone.apiKey;
         delete clone.geminiApiKey;
         delete clone.apiModel;
+        delete clone.apiModels;
         if (!includeImages) {
           (clone.boardingCards || []).forEach(c => { c.imageData = ''; });
           clone.vaultItems = [];
@@ -2227,9 +2346,120 @@
         if (status === 403) {
           return 'APIキーの権限エラーです（キーが無効・制限中、または利用できない設定です）。';
         }
-        if (status === 404) {
-          return '選択したモデルが見つかりません。別のモデル（gemini-2.5-flash等）に切り替えてお試しください。';
+        if (status === 404 || (status === 400 && (msgLower.includes('not found') || msgLower.includes('not supported') || msgLower.includes('model')))) {
+          return '選択したモデルが見つからないか利用できません。下の「🔄 使えるモデルを自動取得して切り替え」をお試しください。';
         }
+        if (status === 429) {
+          return '利用上限（クォータ）を超過しました。しばらく待つか、軽量モデル（gemini-3.5-flash-lite等）へ切り替えてお試しください。';
+        }
+        if (status >= 500) {
+          return 'Geminiサーバー側で一時的なエラーが発生しています。少し待ってから再試行してください。';
+        }
+        if (status === 0) {
+          return '通信エラーが発生しました。インターネット接続を確認してください。';
+        }
+        return `APIエラー (HTTP ${status})${errMsg ? `：${errMsg}` : ''}`;
+      }
+
+      async function fetchAvailableModels(apiKeyInput) {
+        const key = String(apiKeyInput || '').trim();
+        if (!key) {
+          const e = new Error('APIキーを入力してから実行してください。');
+          e.code = 'NO_API_KEY';
+          throw e;
+        }
+        const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}&pageSize=100`;
+        let res;
+        try {
+          res = await fetch(url, { method: 'GET' });
+        } catch (err) {
+          throw new Error(formatGeminiError(0, err.message));
+        }
+        if (!res.ok) {
+          let detail = '';
+          try {
+            const ej = await res.json();
+            detail = ej?.error?.message || '';
+          } catch (_) {}
+          const err = new Error(formatGeminiError(res.status, detail));
+          err.status = res.status;
+          throw err;
+        }
+        const j = await res.json();
+        const rawList = Array.isArray(j.models) ? j.models : [];
+        const filtered = rawList
+          .filter(m => {
+            const methods = Array.isArray(m.supportedGenerationMethods) ? m.supportedGenerationMethods : [];
+            if (!methods.includes('generateContent')) return false;
+            const id = normalizeModelId(m.name);
+            if (!id || NON_CHAT_MODEL_RE.test(id)) return false;
+            return true;
+          })
+          .map(m => ({
+            id: normalizeModelId(m.name),
+            displayName: String(m.displayName || '').trim()
+          }));
+
+        if (filtered.length === 0) {
+          throw new Error('generateContentに対応した利用可能モデルが見つかりませんでした。');
+        }
+        const sorted = sortFetchedModels(filtered);
+        saveCachedApiModels(sorted);
+        return sorted;
+      }
+
+      async function callGemini(payload, { apiKeyOverride = null, modelOverride = null, retries = 2 } = {}) {
+        const key = (apiKeyOverride !== null ? apiKeyOverride : getStoredApiKey()).trim();
+        const model = normalizeModelId(modelOverride || getStoredApiModel()) || DEFAULT_MODEL;
+        if (!key) {
+          const e = new Error('APIキーが設定されていません');
+          e.code = 'NO_API_KEY';
+          throw e;
+        }
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+        const delays = [1000, 2000, 4000];
+        let lastErr = null;
+        for (let i = 0; i <= retries; i++) {
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            if (!res.ok) {
+              let detail = '';
+              try {
+                const ej = await res.json();
+                detail = ej?.error?.message || '';
+              } catch (_) {}
+              const err = new Error(formatGeminiError(res.status, detail));
+              err.status = res.status;
+              err.isModelError = (
+                res.status === 404 ||
+                (res.status === 400 && /(model|not found|not supported|deprecated)/i.test(detail))
+              );
+              if (res.status >= 400 && res.status < 500 && res.status !== 429) throw err;
+              throw err;
+            }
+            const j = await res.json();
+            const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!txt) throw new Error('AIから空の応答が返されました');
+            return txt;
+          } catch (err) {
+            lastErr = err;
+            if (err.status && err.status >= 400 && err.status < 500 && err.status !== 429) throw err;
+            if (!err.status && err.name === 'TypeError') {
+              lastErr = new Error(formatGeminiError(0, err.message));
+            }
+            if (i < retries) await new Promise(r => setTimeout(r, delays[i] || 2000));
+          }
+        }
+        throw lastErr || new Error('AI通信に失敗しました');
+      }
+
+      function buildModelRecoveryBtnHtml(context = 'global') {
+        return `<button type="button" data-auto-fetch-switch="${esc(context)}" class="btn btn-teal-soft btn-full" style="margin-top:8px">🔄 使えるモデルを自動取得して切り替え</button>`;
+      }
         if (status === 429) {
           return '利用上限（クォータ）を超過しました。しばらく待つか、軽量モデル（gemini-2.5-flash-lite）をお試しください。';
         }
@@ -2512,6 +2742,7 @@
                 ` : ''}
                 <div class="row">
                   <a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-sm">🗺 Googleマップ</a>
+                  <button data-send-nearby="${esc(it.to || it.from || it.title)}" class="btn btn-teal-soft btn-sm">✨ 周辺AI</button>
                   ${st.isMove ? `<button data-open-rec="${it.id}" class="btn btn-amber-soft btn-sm">⚡ 次発ルート検索</button>` : ''}
                 </div>
               </div>
@@ -2935,7 +3166,7 @@
         keyInput.value = getStoredApiKey();
         keyInput.type = 'password';
         document.getElementById('btnToggleApiKeyVis').textContent = '👁 表示';
-        document.getElementById('selectApiModel').value = getStoredApiModel();
+        renderModelSelectOptions(getStoredApiModel());
         document.getElementById('apiTestResult').classList.add('hidden');
         document.getElementById('apiTestResult').innerHTML = '';
 
@@ -3094,10 +3325,16 @@
           wrap.classList.add('hidden');
         }
         renderApiStatusUI();
+        document.getElementById('modalBoardingErrorBox').classList.add('hidden');
+        document.getElementById('modalBoardingErrorBox').innerHTML = '';
         document.getElementById('modalBoarding').classList.remove('hidden');
       }
 
       async function runTicketAi(imgUrl) {
+        const bannerErr = document.getElementById('ticketAiErrorBox');
+        const modalErr = document.getElementById('modalBoardingErrorBox');
+        bannerErr.classList.add('hidden');
+        modalErr.classList.add('hidden');
         if (!hasApiKey()) {
           showToast('切符のAI読取にはGemini APIキー設定が必要です');
           openSettingsModal('ai');
@@ -3135,6 +3372,13 @@
         } catch (e) {
           showToast(e.message || 'AI読取に失敗しました（手動入力で続行できます）');
           openBoardingModal(null, null, imgUrl);
+          const errHtml = `
+            <div class="notice-box notice-danger">❌ 切符AI読取エラー：${esc(e.message || '読み取りに失敗しました')}</div>
+            ${e.isModelError || e.status === 404 ? buildModelRecoveryBtnHtml('ticket') : ''}
+          `;
+          modalErr.className = 'stack-sm';
+          modalErr.innerHTML = errHtml;
+          modalErr.classList.remove('hidden');
         }
       }
 
@@ -3177,12 +3421,102 @@
 
       // ==================== イベント委譲 ====================
       function setupEvents() {
+        async function executeAutoFetchModels(sourceContext = 'settings') {
+          const settingsOpen = !document.getElementById('modalSettings').classList.contains('hidden');
+          const inputVal = settingsOpen ? document.getElementById('inputApiKey').value.trim() : '';
+          const key = inputVal || getStoredApiKey();
+          const resBox = document.getElementById('apiTestResult');
+
+          if (!key) {
+            if (settingsOpen) {
+              resBox.className = 'notice-box notice-danger';
+              resBox.textContent = '❌ 利用可能モデルを取得するには、先にGemini APIキーを入力してください。';
+            } else {
+              showToast('先にAPIキーを設定してください');
+              openSettingsModal('ai');
+            }
+            return;
+          }
+
+          const fetchBtn = document.getElementById('btnFetchModels');
+          if (fetchBtn) fetchBtn.disabled = true;
+          if (settingsOpen) {
+            resBox.className = 'notice-box notice-teal';
+            resBox.textContent = '🔄 利用可能モデル一覧をGemini APIから取得中...';
+          } else {
+            showToast('利用可能モデルを自動取得中...');
+          }
+
+          try {
+            const models = await fetchAvailableModels(key);
+            const currentModel = settingsOpen ? getEffectiveSelectedModel() : getStoredApiModel();
+            const existsInList = models.some(m => m.id === currentModel);
+            const nextModel = existsInList ? currentModel : pickRecommendedModel(models);
+
+            // キー保存済みまたは自動切り替え時はモデル設定を保存
+            if (hasApiKey() || sourceContext !== 'settings') {
+              saveLocalApiConfig(key, nextModel);
+            } else {
+              try { localStorage.setItem(API_MODEL_STORAGE, nextModel); } catch (_) {}
+            }
+
+            renderModelSelectOptions(nextModel);
+            renderApiStatusUI();
+
+            const switchNote = existsInList
+              ? `現在の選択モデル（${nextModel}）を利用できます。`
+              : `推奨モデル「${nextModel}」へ自動で切り替えました。`;
+
+            if (settingsOpen) {
+              resBox.className = 'notice-box notice-ok';
+              resBox.textContent = `✅ ${models.length}件の利用可能モデルを取得しました。${switchNote}`;
+            }
+            if (sourceContext === 'nearby') {
+              const nbErr = document.getElementById('nearbyErrorBox');
+              nbErr.className = 'card stack-sm';
+              nbErr.innerHTML = `<div class="notice-box notice-ok">✅ ${models.length}件のモデルを取得し、「<span class="mono">${esc(nextModel)}</span>」へ切り替えました。もう一度「AIで周辺スポットを提案してもらう」を押してください。</div>`;
+            }
+            if (sourceContext === 'ticket') {
+              const mErr = document.getElementById('modalBoardingErrorBox');
+              mErr.className = 'stack-sm';
+              mErr.innerHTML = `<div class="notice-box notice-ok">✅ ${models.length}件のモデルを取得し、「<span class="mono">${esc(nextModel)}</span>」へ切り替えました。もう一度切符画像を選択してお試しください。</div>`;
+            }
+            showToast(`✅ ${models.length}件のモデルを取得・更新しました（${nextModel}）`);
+          } catch (err) {
+            const msg = `❌ モデル一覧の取得に失敗：${err.message || '不明なエラー'}`;
+            if (settingsOpen) {
+              resBox.className = 'notice-box notice-danger';
+              resBox.textContent = msg;
+            }
+            showToast(msg);
+          } finally {
+            if (fetchBtn) fetchBtn.disabled = false;
+          }
+        }
+
         document.addEventListener('click', (e) => {
           const tab = e.target.closest('[data-tab]');
           if (tab) { state.activeTab = tab.dataset.tab; renderNav(); return; }
 
           const openAiBtn = e.target.closest('[data-open-ai-settings]');
           if (openAiBtn) { openSettingsModal('ai'); return; }
+
+          const autoFetchBtn = e.target.closest('[data-auto-fetch-switch]');
+          if (autoFetchBtn) {
+            executeAutoFetchModels(autoFetchBtn.dataset.autoFetchSwitch || 'global');
+            return;
+          }
+
+          const sendNearbyBtn = e.target.closest('[data-send-nearby]');
+          if (sendNearbyBtn) {
+            const place = sendNearbyBtn.dataset.sendNearby || '';
+            document.getElementById('inputNearbyBase').value = place;
+            state.activeTab = 'nearby';
+            renderNav();
+            renderNearby();
+            showToast(`「${place}」を周辺AIの基準地にセットしました`);
+            return;
+          }
 
           if (e.target.closest('.modal-close') || e.target.classList.contains('modal-overlay')) { closeModals(); return; }
 
@@ -3283,10 +3617,26 @@
           document.getElementById('btnToggleApiKeyVis').textContent = showing ? '👁 表示' : '🙈 隠す';
         });
 
+        // モデル選択ドロップダウン変更（直接入力切替）
+        document.getElementById('selectApiModel').addEventListener('change', (e) => {
+          const isCustom = e.target.value === CUSTOM_MODEL_VALUE;
+          document.getElementById('customModelWrap').classList.toggle('hidden', !isCustom);
+          if (isCustom) {
+            const inp = document.getElementById('inputCustomApiModel');
+            if (!inp.value.trim()) inp.value = getStoredApiModel();
+            inp.focus();
+          }
+        });
+
+        // 利用可能モデルの自動取得ボタン
+        document.getElementById('btnFetchModels').addEventListener('click', () => {
+          executeAutoFetchModels('settings');
+        });
+
         // APIキー保存
         document.getElementById('btnSaveApiKey').addEventListener('click', () => {
           const key = document.getElementById('inputApiKey').value.trim();
-          const model = document.getElementById('selectApiModel').value;
+          const model = getEffectiveSelectedModel();
           const resBox = document.getElementById('apiTestResult');
           if (!key) {
             resBox.className = 'notice-box notice-warn';
@@ -3294,6 +3644,7 @@
             return;
           }
           if (saveLocalApiConfig(key, model)) {
+            document.getElementById('inputApiKey').value = key;
             renderApiStatusUI();
             document.getElementById('nearbyErrorBox').classList.add('hidden');
             resBox.className = 'notice-box notice-teal';
@@ -3304,10 +3655,10 @@
           }
         });
 
-        // APIキー接続テスト
+        // APIキー接続テスト（未保存の入力値でも即実行し、成功時は自動保存＆バッジ即更新）
         document.getElementById('btnTestApiKey').addEventListener('click', async () => {
           const key = document.getElementById('inputApiKey').value.trim();
-          const model = document.getElementById('selectApiModel').value;
+          const model = getEffectiveSelectedModel();
           const resBox = document.getElementById('apiTestResult');
           if (!key) {
             resBox.className = 'notice-box notice-danger';
@@ -3326,15 +3677,19 @@
               },
               { apiKeyOverride: key, modelOverride: model, retries: 0 }
             );
+            document.getElementById('inputApiKey').value = key;
             saveLocalApiConfig(key, model);
             renderApiStatusUI();
             document.getElementById('nearbyErrorBox').classList.add('hidden');
             resBox.className = 'notice-box notice-ok';
-            resBox.textContent = `✅ 接続OK：AI機能が利用できます（使用モデル：${model}／端末内に保存済）`;
-            showToast('接続OK：AI機能が利用できます！');
+            resBox.textContent = `✅ 接続成功！設定を自動保存しました（使用モデル：${model}）`;
+            showToast('接続成功！設定を自動保存しました');
           } catch (err) {
             resBox.className = 'notice-box notice-danger';
-            resBox.textContent = `❌ 接続失敗：${err.message || '不明なエラーが発生しました'}`;
+            resBox.innerHTML = `
+              <div>❌ 接続失敗：${esc(err.message || '不明なエラーが発生しました')}</div>
+              ${err.isModelError || err.status === 404 ? buildModelRecoveryBtnHtml('settings') : ''}
+            `;
           } finally {
             btn.disabled = false;
           }
@@ -3344,10 +3699,11 @@
         document.getElementById('btnDeleteApiKey').addEventListener('click', () => {
           deleteLocalApiKey();
           document.getElementById('inputApiKey').value = '';
+          renderModelSelectOptions(getStoredApiModel());
           renderApiStatusUI();
           const resBox = document.getElementById('apiTestResult');
           resBox.className = 'notice-box notice-warn';
-          resBox.textContent = '🗑 この端末からGemini APIキーを削除しました。';
+          resBox.textContent = '🗑 この端末からGemini APIキーと取得済みモデル一覧を削除しました。';
           showToast('端末内のAPIキーを削除しました');
         });
 
@@ -3792,6 +4148,7 @@
             errBox.className = 'card stack-sm';
             errBox.innerHTML = `
               <div class="notice-box notice-danger">❌ ${esc(err.message || 'AI提案の取得に失敗しました')}</div>
+              ${err.isModelError || err.status === 404 ? buildModelRecoveryBtnHtml('nearby') : ''}
               <button data-open-ai-settings class="btn btn-soft btn-sm">⚙ APIキー・モデル設定を確認する</button>
             `;
             errBox.classList.remove('hidden');
@@ -3932,6 +4289,7 @@
 
       // ==================== 初期化 ====================
       window.addEventListener('DOMContentLoaded', async () => {
+        migrateStoredApiModel();
         loadData();
         setupEvents();
         renderAll();
